@@ -8,5 +8,6 @@ export interface Activity {
   type: ActivityType;
   author: string;
   description: string;
+  /** Quando a atividade aconteceu (ISO 8601 com horário). */
   date: string;
 }

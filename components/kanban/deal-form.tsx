@@ -2,11 +2,10 @@
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 
-import { dealStageOptions, dealStages } from "@/components/kanban/deal-stage";
+import { dealStageOptions } from "@/components/kanban/deal-stage";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -24,31 +23,40 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { mockOwners } from "@/lib/mock-data";
+import { dealSchema, NO_OWNER, type DealFormValues } from "@/lib/deals/schema";
 import type { Deal, DealStage } from "@/types/deal";
-import type { Lead } from "@/types/lead";
+import type { Lead, LeadOwnerOption } from "@/types/lead";
 
-const dealSchema = z.object({
-  title: z.string().min(2, "Informe o título do negócio."),
-  value: z.coerce.number().positive("Informe um valor maior que zero."),
-  leadId: z.string().min(1, "Selecione o lead vinculado."),
-  ownerName: z.string().min(1, "Selecione um responsável."),
-  stage: z.enum(dealStages as [DealStage, ...DealStage[]]),
-  dueDate: z.string().min(1, "Informe o prazo."),
-});
-
-export type DealFormValues = z.infer<typeof dealSchema>;
+export type { DealFormValues };
 
 interface DealFormProps {
   leads: Lead[];
-  defaultValues?: Partial<Deal>;
+  owners: LeadOwnerOption[];
+  /** Responsável sugerido em um negócio novo (o usuário logado). */
+  defaultOwnerId?: string;
+  defaultValues?: Deal;
   defaultStage?: DealStage;
   submitLabel: string;
-  onSubmit: (values: DealFormValues) => Promise<void> | void;
+  /** Devolve a mensagem de erro do servidor, ou nada em caso de sucesso. */
+  onSubmit: (values: DealFormValues) => Promise<string | void>;
 }
 
-export function DealForm({ leads, defaultValues, defaultStage, submitLabel, onSubmit }: DealFormProps) {
+/** Responsável que já não é membro não pode ser regravado (RLS): cai para "sem responsável". */
+function resolveOwnerId(owners: LeadOwnerOption[], ownerId: string | null | undefined) {
+  return ownerId && owners.some((owner) => owner.id === ownerId) ? ownerId : NO_OWNER;
+}
+
+export function DealForm({
+  leads,
+  owners,
+  defaultOwnerId,
+  defaultValues,
+  defaultStage,
+  submitLabel,
+  onSubmit,
+}: DealFormProps) {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
 
   const form = useForm<DealFormValues>({
     resolver: zodResolver(dealSchema),
@@ -56,33 +64,33 @@ export function DealForm({ leads, defaultValues, defaultStage, submitLabel, onSu
       title: defaultValues?.title ?? "",
       value: defaultValues?.value ?? 0,
       leadId: defaultValues?.leadId ?? leads[0]?.id ?? "",
-      ownerName: defaultValues?.ownerName ?? mockOwners[0],
+      ownerId: resolveOwnerId(owners, defaultValues ? defaultValues.ownerId : defaultOwnerId),
       stage: defaultValues?.stage ?? defaultStage ?? "novo_lead",
       dueDate: defaultValues?.dueDate ?? "",
     },
   });
 
-  React.useEffect(() => {
-    form.reset({
-      title: defaultValues?.title ?? "",
-      value: defaultValues?.value ?? 0,
-      leadId: defaultValues?.leadId ?? leads[0]?.id ?? "",
-      ownerName: defaultValues?.ownerName ?? mockOwners[0],
-      stage: defaultValues?.stage ?? defaultStage ?? "novo_lead",
-      dueDate: defaultValues?.dueDate ?? "",
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [defaultValues?.id]);
-
   async function handleSubmit(values: DealFormValues) {
     setIsSubmitting(true);
-    await onSubmit(values);
+    setError(null);
+    const result = await onSubmit(values);
+    if (result) setError(result);
     setIsSubmitting(false);
   }
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} noValidate className="space-y-4">
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+          >
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            {error}
+          </div>
+        )}
+
         <FormField
           control={form.control}
           name="title"
@@ -105,7 +113,14 @@ export function DealForm({ leads, defaultValues, defaultStage, submitLabel, onSu
               <FormItem>
                 <FormLabel>Valor estimado (R$)</FormLabel>
                 <FormControl>
-                  <Input type="number" min={0} step={100} placeholder="0" {...field} />
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="0.01"
+                    placeholder="0"
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -117,7 +132,7 @@ export function DealForm({ leads, defaultValues, defaultStage, submitLabel, onSu
             name="dueDate"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Prazo</FormLabel>
+                <FormLabel>Prazo (opcional)</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} />
                 </FormControl>
@@ -142,11 +157,16 @@ export function DealForm({ leads, defaultValues, defaultStage, submitLabel, onSu
                 <SelectContent>
                   {leads.map((lead) => (
                     <SelectItem key={lead.id} value={lead.id}>
-                      {lead.name} · {lead.company}
+                      {[lead.name, lead.company].filter(Boolean).join(" · ")}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {leads.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  Cadastre um lead antes de criar um negócio.
+                </p>
+              )}
               <FormMessage />
             </FormItem>
           )}
@@ -155,7 +175,7 @@ export function DealForm({ leads, defaultValues, defaultStage, submitLabel, onSu
         <div className="grid grid-cols-2 gap-4">
           <FormField
             control={form.control}
-            name="ownerName"
+            name="ownerId"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Responsável</FormLabel>
@@ -166,9 +186,10 @@ export function DealForm({ leads, defaultValues, defaultStage, submitLabel, onSu
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {mockOwners.map((owner) => (
-                      <SelectItem key={owner} value={owner}>
-                        {owner}
+                    <SelectItem value={NO_OWNER}>Sem responsável</SelectItem>
+                    {owners.map((owner) => (
+                      <SelectItem key={owner.id} value={owner.id}>
+                        {owner.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -184,7 +205,10 @@ export function DealForm({ leads, defaultValues, defaultStage, submitLabel, onSu
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Etapa</FormLabel>
-                <Select value={field.value} onValueChange={(value) => field.onChange(value as DealStage)}>
+                <Select
+                  value={field.value}
+                  onValueChange={(value) => field.onChange(value as DealStage)}
+                >
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue />
@@ -204,7 +228,12 @@ export function DealForm({ leads, defaultValues, defaultStage, submitLabel, onSu
           />
         </div>
 
-        <Button type="submit" variant="brand" className="w-full" disabled={isSubmitting}>
+        <Button
+          type="submit"
+          variant="brand"
+          className="w-full"
+          disabled={isSubmitting || leads.length === 0}
+        >
           {isSubmitting ? (
             <>
               <Loader2 className="size-4 animate-spin" />

@@ -1,5 +1,6 @@
 import { Building2, Mail, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 
+import { ActivityFormSheet } from "@/components/leads/activity-form-sheet";
 import { ActivityTimeline } from "@/components/leads/activity-timeline";
 import { DeleteLeadDialog } from "@/components/leads/delete-lead-dialog";
 import { LeadFormSheet } from "@/components/leads/lead-form-sheet";
@@ -96,17 +97,23 @@ export function LeadDetail({ lead, owners, activities }: LeadDetailProps) {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold tracking-tight">Atividades</h2>
-          <Button variant="outline" size="sm" disabled title="Em breve">
-            <Plus className="size-4" />
-            Registrar atividade
-          </Button>
+          <ActivityFormSheet
+            leadId={lead.id}
+            leadName={lead.name}
+            trigger={
+              <Button variant="outline" size="sm">
+                <Plus className="size-4" />
+                Registrar atividade
+              </Button>
+            }
+          />
         </div>
 
         {activities.length === 0 ? (
           <EmptyState
             icon={Plus}
             title="Nenhuma atividade registrada"
-            description="Ligações, e-mails, reuniões e notas aparecem aqui. O registro real chega na M11."
+            description="Ligações, e-mails, reuniões e notas registradas com este lead aparecem aqui."
           />
         ) : (
           <Card>

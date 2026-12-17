@@ -61,6 +61,8 @@ export function UpcomingDealsTable({ deals, leads }: UpcomingDealsTableProps) {
         </TableHeader>
         <TableBody>
           {deals.map((deal) => {
+            // getUpcomingDeals só devolve negócios com prazo.
+            if (!deal.dueDate) return null;
             const lead = leadsById.get(deal.leadId);
             const stage = dealStageConfig[deal.stage];
             const due = getDueLabel(getDaysUntil(deal.dueDate));
@@ -74,7 +76,7 @@ export function UpcomingDealsTable({ deals, leads }: UpcomingDealsTableProps) {
                       href={`/leads/${lead.id}`}
                       className="block truncate text-sm text-muted-foreground hover:text-foreground hover:underline"
                     >
-                      {lead.name} · {lead.company}
+                      {[lead.name, lead.company].filter(Boolean).join(" · ")}
                     </Link>
                   )}
                 </TableCell>

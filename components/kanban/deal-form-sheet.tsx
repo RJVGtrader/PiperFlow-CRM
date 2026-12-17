@@ -2,7 +2,8 @@
 
 import * as React from "react";
 
-import { DealForm, type DealFormValues } from "@/components/kanban/deal-form";
+import { DealForm } from "@/components/kanban/deal-form";
+import { useWorkspace } from "@/components/shell/workspace-provider";
 import {
   Sheet,
   SheetContent,
@@ -11,37 +12,41 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { createDeal, updateDeal } from "@/lib/deals/actions";
+import type { DealFormValues } from "@/lib/deals/schema";
 import type { Deal, DealStage } from "@/types/deal";
-import type { Lead } from "@/types/lead";
+import type { Lead, LeadOwnerOption } from "@/types/lead";
 
 interface DealFormSheetProps {
   leads: Lead[];
+  owners: LeadOwnerOption[];
   trigger?: React.ReactNode;
   deal?: Deal;
   defaultStage?: DealStage;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  onSave: (values: DealFormValues, deal?: Deal) => void;
 }
 
 export function DealFormSheet({
   leads,
+  owners,
   trigger,
   deal,
   defaultStage,
   open,
   onOpenChange,
-  onSave,
 }: DealFormSheetProps) {
+  const { user } = useWorkspace();
   const [internalOpen, setInternalOpen] = React.useState(false);
   const isControlled = open !== undefined;
   const isOpen = isControlled ? open : internalOpen;
-  const setIsOpen = isControlled ? onOpenChange ?? (() => {}) : setInternalOpen;
+  const setIsOpen = isControlled ? (onOpenChange ?? (() => {})) : setInternalOpen;
   const isEditing = Boolean(deal);
 
   async function handleSubmit(values: DealFormValues) {
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    onSave(values, deal);
+    const result = deal ? await updateDeal(deal.id, values) : await createDeal(values);
+    if (!result.ok) return result.error;
+    // A revalidação da Server Action já traz o board atualizado.
     setIsOpen(false);
   }
 
@@ -59,13 +64,19 @@ export function DealFormSheet({
         </SheetHeader>
 
         <div className="mt-6">
-          <DealForm
-            leads={leads}
-            defaultValues={deal}
-            defaultStage={defaultStage}
-            submitLabel={isEditing ? "Salvar alterações" : "Criar negócio"}
-            onSubmit={handleSubmit}
-          />
+          {/* Remonta a cada abertura para refletir os dados mais recentes do negócio. */}
+          {isOpen && (
+            <DealForm
+              key={deal?.id ?? "new"}
+              leads={leads}
+              owners={owners}
+              defaultOwnerId={user.id}
+              defaultValues={deal}
+              defaultStage={defaultStage}
+              submitLabel={isEditing ? "Salvar alterações" : "Criar negócio"}
+              onSubmit={handleSubmit}
+            />
+          )}
         </div>
       </SheetContent>
     </Sheet>

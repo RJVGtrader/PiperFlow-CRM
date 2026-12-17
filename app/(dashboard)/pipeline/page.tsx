@@ -1,13 +1,25 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { PipelineBoard } from "@/components/kanban/pipeline-board";
-import { mockDeals, mockLeads } from "@/lib/mock-data";
+import { getDeals } from "@/lib/deals/queries";
+import { getLeadOwnerOptions, getLeads } from "@/lib/leads/queries";
+import { getActiveWorkspace } from "@/lib/workspaces/queries";
 
 export const metadata: Metadata = {
   title: "Pipeline",
 };
 
-export default function PipelinePage() {
+export default async function PipelinePage() {
+  const workspace = await getActiveWorkspace();
+  if (!workspace) redirect("/onboarding");
+
+  const [deals, leads, owners] = await Promise.all([
+    getDeals(workspace.id),
+    getLeads(workspace.id, { q: "", status: "all", owner: "all", period: "all" }),
+    getLeadOwnerOptions(workspace.id),
+  ]);
+
   return (
     <div className="space-y-6">
       <div>
@@ -15,7 +27,11 @@ export default function PipelinePage() {
         <p className="text-sm text-muted-foreground">Acompanhe seus negócios por etapa do funil.</p>
       </div>
 
-      <PipelineBoard initialDeals={mockDeals} leads={mockLeads} />
+      <PipelineBoard
+        initialDeals={deals}
+        leads={[...leads].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))}
+        owners={owners}
+      />
     </div>
   );
 }
