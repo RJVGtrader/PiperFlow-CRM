@@ -46,6 +46,7 @@ export function getDashboardMetrics(leads: Lead[], deals: Deal[]): DashboardMetr
     qualifiedLeads: leads.filter((lead) => lead.status === "qualificado").length,
     openDeals: open.length,
     dueThisWeek: open.filter((deal) => {
+      if (!deal.dueDate) return false;
       const days = getDaysUntil(deal.dueDate);
       return days >= 0 && days <= 7;
     }).length,
@@ -84,10 +85,18 @@ export function getFunnelData(deals: Deal[]) {
   };
 }
 
-/** Negócios abertos de um responsável, do prazo mais próximo (ou mais atrasado) ao mais distante. */
+/** Ordena pelo prazo (mais atrasado primeiro); negócios sem prazo vão para o fim. */
+export function compareDueDate(a: Pick<Deal, "dueDate">, b: Pick<Deal, "dueDate">) {
+  if (a.dueDate === b.dueDate) return 0;
+  if (!a.dueDate) return 1;
+  if (!b.dueDate) return -1;
+  return a.dueDate.localeCompare(b.dueDate);
+}
+
+/** Negócios abertos de um responsável com prazo, do mais próximo (ou mais atrasado) ao mais distante. */
 export function getUpcomingDeals(deals: Deal[], ownerName: string, limit = 6) {
   return deals
-    .filter((deal) => isOpenDeal(deal) && deal.ownerName === ownerName)
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .filter((deal) => isOpenDeal(deal) && deal.dueDate && deal.ownerName === ownerName)
+    .sort(compareDueDate)
     .slice(0, limit);
 }

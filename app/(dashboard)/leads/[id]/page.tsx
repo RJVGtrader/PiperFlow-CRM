@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { LeadDetail } from "@/components/leads/lead-detail";
+import { getLeadActivities } from "@/lib/activities/queries";
 import { getLead, getLeadOwnerOptions } from "@/lib/leads/queries";
 import { getActiveWorkspace } from "@/lib/workspaces/queries";
 
@@ -21,9 +22,10 @@ export default async function LeadDetailPage({ params }: LeadDetailPageProps) {
   const workspace = await getActiveWorkspace();
   if (!workspace) redirect("/onboarding");
 
-  const [lead, owners] = await Promise.all([
+  const [lead, owners, activities] = await Promise.all([
     getLead(workspace.id, params.id),
     getLeadOwnerOptions(workspace.id),
+    getLeadActivities(workspace.id, params.id),
   ]);
 
   if (!lead) {
@@ -40,8 +42,7 @@ export default async function LeadDetailPage({ params }: LeadDetailPageProps) {
         Voltar para Leads
       </Link>
 
-      {/* Timeline de atividades com dados reais chega na M11. */}
-      <LeadDetail lead={lead} owners={owners} activities={[]} />
+      <LeadDetail lead={lead} owners={owners} activities={activities} />
     </div>
   );
 }

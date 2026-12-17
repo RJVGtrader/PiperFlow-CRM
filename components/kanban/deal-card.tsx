@@ -10,9 +10,9 @@ import { dealStageConfig } from "@/components/kanban/deal-stage";
 import { cn, formatCurrency, formatDate, getDaysUntil, getInitials } from "@/lib/utils";
 import type { Deal } from "@/types/deal";
 
-function getDueStatus(dueDate: string, stage: Deal["stage"]) {
+function getDueStatus(dueDate: string | null, stage: Deal["stage"]) {
   const isOpenStage = stage !== "fechado_ganho" && stage !== "fechado_perdido";
-  if (!isOpenStage) return "neutral" as const;
+  if (!isOpenStage || !dueDate) return "neutral" as const;
 
   const diffDays = getDaysUntil(dueDate);
 
@@ -62,11 +62,13 @@ export const DealCardContent = React.forwardRef<
       <div className="flex items-center justify-between pt-1">
         <div className={cn("flex items-center gap-1 text-xs", dueStatusClasses[dueStatus])}>
           <Clock className="size-3.5 shrink-0" />
-          <span>{formatDate(deal.dueDate)}</span>
+          <span>{deal.dueDate ? formatDate(deal.dueDate) : "Sem prazo"}</span>
         </div>
 
-        <Avatar className="size-6" title={deal.ownerName}>
-          <AvatarFallback className="text-[10px]">{getInitials(deal.ownerName)}</AvatarFallback>
+        <Avatar className="size-6" title={deal.ownerName || "Sem responsável"}>
+          <AvatarFallback className="text-[10px]">
+            {deal.ownerName ? getInitials(deal.ownerName) : "–"}
+          </AvatarFallback>
         </Avatar>
       </div>
     </div>

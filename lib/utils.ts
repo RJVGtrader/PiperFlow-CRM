@@ -37,3 +37,18 @@ export function getInitials(name: string) {
     .join("")
     .toUpperCase();
 }
+
+/**
+ * Data e hora de um timestamp ISO (ex.: atividades). Fuso fixo de Brasília: o
+ * render acontece no servidor (UTC na Vercel) e precisa bater com o navegador.
+ */
+export function formatDateTime(isoTimestamp: string) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(isoTimestamp));
+}

@@ -192,10 +192,10 @@ Cada milestone: branch dedicada a partir de `main`, merge via PR ao final, commi
 **Objetivo:** Persistir negócios, movimentação de etapa no Kanban (M5) e atividades (timeline do M4).
 
 **Entregas:**
-- [ ] Server Actions: criar/editar negócio
-- [ ] Persistência da etapa ao mover card no drag-and-drop
-- [ ] Registro real de atividades (ligação, e-mail, reunião, nota)
-- [ ] Timeline do lead com dados reais
+- [x] Server Actions: criar/editar negócio (valor ≥ 0, prazo e responsável opcionais, como no banco)
+- [x] Persistência da etapa ao mover card no drag-and-drop (otimista, desfaz se o servidor recusar; ordem dentro da coluna segue o prazo, não é persistida)
+- [x] Registro real de atividades (ligação, e-mail, reunião, nota)
+- [x] Timeline do lead com dados reais
 
 **Commit final:** `feat: pipeline e atividades integrados ao Supabase`
 

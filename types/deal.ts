@@ -8,6 +8,10 @@ export interface Deal {
   value: number;
   stage: DealStage;
   leadId: string;
+  /** Membro responsável (null = sem responsável). */
+  ownerId: string | null;
+  /** Nome do responsável; "" quando não há. */
   ownerName: string;
-  dueDate: string;
+  /** Prazo em YYYY-MM-DD; null quando não definido. */
+  dueDate: string | null;
 }
