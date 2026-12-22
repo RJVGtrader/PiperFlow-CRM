@@ -71,6 +71,8 @@ export function SalesFunnelChart({ stages, lostDeals }: SalesFunnelChartProps) {
           <Funnel
             dataKey="reached"
             data={data}
+            // A animação padrão deixa o funil em branco por ~3s ao abrir a página.
+            isAnimationActive={false}
             nameKey="label"
             stroke="hsl(var(--card))"
             strokeWidth={2}
