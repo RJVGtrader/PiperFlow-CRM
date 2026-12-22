@@ -1,10 +1,8 @@
 import { getDaysUntil } from "@/lib/utils";
 import type { Deal, DealStage } from "@/types/deal";
-import type { Lead } from "@/types/lead";
-
 /**
- * Cálculo das métricas do dashboard a partir de leads/negócios já carregados.
- * Funções puras: no M12 a fonte troca de mock para query no Supabase, sem mexer na UI.
+ * Cálculo das métricas do dashboard a partir de contagens de leads e dos negócios
+ * já carregados do workspace. Funções puras: a busca fica em lib/dashboard/queries.
  */
 
 const closedStages: DealStage[] = ["fechado_ganho", "fechado_perdido"];
@@ -35,15 +33,20 @@ export interface DashboardMetrics {
   conversionRate: number | null;
 }
 
-export function getDashboardMetrics(leads: Lead[], deals: Deal[]): DashboardMetrics {
+export interface LeadCounts {
+  total: number;
+  qualified: number;
+}
+
+export function getDashboardMetrics(leads: LeadCounts, deals: Deal[]): DashboardMetrics {
   const open = deals.filter(isOpenDeal);
   const won = deals.filter((deal) => deal.stage === "fechado_ganho").length;
   const closed = deals.length - open.length;
   const pipelineValue = open.reduce((sum, deal) => sum + deal.value, 0);
 
   return {
-    totalLeads: leads.length,
-    qualifiedLeads: leads.filter((lead) => lead.status === "qualificado").length,
+    totalLeads: leads.total,
+    qualifiedLeads: leads.qualified,
     openDeals: open.length,
     dueThisWeek: open.filter((deal) => {
       if (!deal.dueDate) return false;
@@ -94,9 +97,9 @@ export function compareDueDate(a: Pick<Deal, "dueDate">, b: Pick<Deal, "dueDate"
 }
 
 /** Negócios abertos de um responsável com prazo, do mais próximo (ou mais atrasado) ao mais distante. */
-export function getUpcomingDeals(deals: Deal[], ownerName: string, limit = 6) {
+export function getUpcomingDeals(deals: Deal[], ownerId: string, limit = 6) {
   return deals
-    .filter((deal) => isOpenDeal(deal) && deal.dueDate && deal.ownerName === ownerName)
+    .filter((deal) => isOpenDeal(deal) && deal.dueDate && deal.ownerId === ownerId)
     .sort(compareDueDate)
     .slice(0, limit);
 }

@@ -208,9 +208,10 @@ Cada milestone: branch dedicada a partir de `main`, merge via PR ao final, commi
 **Objetivo:** Substituir os dados mock do M6 por queries reais.
 
 **Entregas:**
-- [ ] Queries: total de leads, negócios abertos, valor total do pipeline, taxa de conversão
-- [ ] Gráfico de funil com dados reais
-- [ ] Negócios com prazo próximo (query real, escopada ao usuário logado)
+- [x] Queries: total de leads, negócios abertos, valor total do pipeline, taxa de conversão
+- [x] Gráfico de funil com dados reais (estado vazio quando o workspace não tem negócios)
+- [x] Negócios com prazo próximo (query real, escopada ao usuário logado)
+- [x] "Hoje"/"atrasado" calculados no fuso de Brasília; uso de leads no Billing real; `lib/mock-data.ts` removido
 
 **Commit final:** `feat: dashboard de métricas com dados reais`
 

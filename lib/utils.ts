@@ -13,12 +13,22 @@ export function formatDate(isoDate: string) {
   }).format(new Date(`${isoDate}T00:00:00`));
 }
 
-/** Dias corridos de hoje até a data (negativo = já passou). */
+/** Fuso de referência do produto: "hoje", "atrasado" e horários seguem Brasília. */
+export const APP_TIME_ZONE = "America/Sao_Paulo";
+
+/** Data de hoje (YYYY-MM-DD) em Brasília, igual no servidor (UTC na Vercel) e no navegador. */
+export function getTodayIso() {
+  // en-CA formata como YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", { timeZone: APP_TIME_ZONE }).format(new Date());
+}
+
+/** Dias corridos de hoje (em Brasília) até a data YYYY-MM-DD (negativo = já passou). */
 export function getDaysUntil(isoDate: string) {
-  const target = new Date(`${isoDate}T00:00:00`);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.round((target.getTime() - today.getTime()) / 86_400_000);
+  const toUtcDay = (value: string) => {
+    const [year, month, day] = value.split("-").map(Number);
+    return Date.UTC(year, month - 1, day);
+  };
+  return Math.round((toUtcDay(isoDate) - toUtcDay(getTodayIso())) / 86_400_000);
 }
 
 export function formatCurrency(value: number) {
@@ -44,7 +54,7 @@ export function getInitials(name: string) {
  */
 export function formatDateTime(isoTimestamp: string) {
   return new Intl.DateTimeFormat("pt-BR", {
-    timeZone: "America/Sao_Paulo",
+    timeZone: APP_TIME_ZONE,
     day: "2-digit",
     month: "short",
     year: "numeric",
