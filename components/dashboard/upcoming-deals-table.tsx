@@ -33,7 +33,7 @@ const dueToneClasses = {
 
 interface UpcomingDealsTableProps {
   deals: Deal[];
-  leads: Lead[];
+  leads: Pick<Lead, "id" | "name" | "company">[];
 }
 
 export function UpcomingDealsTable({ deals, leads }: UpcomingDealsTableProps) {
@@ -41,7 +41,9 @@ export function UpcomingDealsTable({ deals, leads }: UpcomingDealsTableProps) {
     return (
       <div className="flex flex-col items-center gap-2 py-10 text-center">
         <CalendarCheck className="size-6 text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">Nenhum negócio aberto com prazo pendente.</p>
+        <p className="text-sm text-muted-foreground">
+          Você não tem negócios abertos com prazo definido.
+        </p>
       </div>
     );
   }

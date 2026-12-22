@@ -16,7 +16,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { mockLeads } from "@/lib/mock-data";
 import { planOrder, plans } from "@/lib/plans";
 import { cn, formatDate } from "@/lib/utils";
 import type { Subscription } from "@/types/workspace";
@@ -30,14 +29,22 @@ const stripeActionNotice: Record<StripeAction, string> = {
     "Aqui você seria levado ao Customer Portal do Stripe para trocar cartão, ver faturas ou cancelar. A integração entra no M13.",
 };
 
-export function BillingSettings({ subscription }: { subscription: Subscription | null }) {
+interface BillingSettingsProps {
+  subscription: Subscription | null;
+  /** Leads do workspace ativo, para o medidor de uso do plano. */
+  leadCount: number;
+}
+
+export function BillingSettings({ subscription, leadCount }: BillingSettingsProps) {
   const { current } = useWorkspace();
 
   // key: ao trocar de workspace o aviso de ação simulada some.
-  return <BillingSettingsContent key={current.id} subscription={subscription} />;
+  return (
+    <BillingSettingsContent key={current.id} subscription={subscription} leadCount={leadCount} />
+  );
 }
 
-function BillingSettingsContent({ subscription }: { subscription: Subscription | null }) {
+function BillingSettingsContent({ subscription, leadCount }: BillingSettingsProps) {
   const { current } = useWorkspace();
   const { seatsUsed, seatLimit, canManage } = useWorkspaceTeam();
   const [pending, setPending] = React.useState<StripeAction | null>(null);
@@ -113,7 +120,7 @@ function BillingSettingsContent({ subscription }: { subscription: Subscription |
           </CardHeader>
           <CardContent className="space-y-5">
             <UsageMeter label="Colaboradores" used={seatsUsed} limit={seatLimit} />
-            <UsageMeter label="Leads" used={mockLeads.length} limit={plan.limits.leads} />
+            <UsageMeter label="Leads" used={leadCount} limit={plan.limits.leads} />
           </CardContent>
         </Card>
       </div>

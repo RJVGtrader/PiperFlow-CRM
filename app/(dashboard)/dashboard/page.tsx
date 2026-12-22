@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, KanbanSquare, Percent, Users, Wallet } from "lucide-react";
+import { redirect } from "next/navigation";
+import { ArrowRight, Filter, KanbanSquare, Percent, Users, Wallet } from "lucide-react";
 
 import { MetricCard } from "@/components/dashboard/metric-card";
 import { SalesFunnelChart } from "@/components/dashboard/sales-funnel-chart";
 import { UpcomingDealsTable } from "@/components/dashboard/upcoming-deals-table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getLeadCounts, getLeadsByIds } from "@/lib/dashboard/queries";
+import { getDeals } from "@/lib/deals/queries";
 import { getDashboardMetrics, getFunnelData, getUpcomingDeals } from "@/lib/metrics";
-import { mockCurrentUser, mockDeals, mockLeads } from "@/lib/mock-data";
 import { formatCurrency } from "@/lib/utils";
-import { getCurrentUser } from "@/lib/workspaces/queries";
+import { getActiveWorkspace, getCurrentUser } from "@/lib/workspaces/queries";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -19,12 +21,23 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const user = await getCurrentUser();
-  const metrics = getDashboardMetrics(mockLeads, mockDeals);
-  const funnel = getFunnelData(mockDeals);
-  // Negócios ainda são mock (M12): filtra pelo responsável fictício dos mocks.
-  const upcomingDeals = getUpcomingDeals(mockDeals, mockCurrentUser.name);
-  const firstName = user?.name.split(" ")[0] ?? "";
+  const [user, workspace] = await Promise.all([getCurrentUser(), getActiveWorkspace()]);
+  if (!user) redirect("/login");
+  if (!workspace) redirect("/onboarding");
+
+  const [leadCounts, deals] = await Promise.all([
+    getLeadCounts(workspace.id),
+    getDeals(workspace.id),
+  ]);
+
+  const metrics = getDashboardMetrics(leadCounts, deals);
+  const funnel = getFunnelData(deals);
+  const upcomingDeals = getUpcomingDeals(deals, user.id);
+  const upcomingLeads = await getLeadsByIds(
+    workspace.id,
+    upcomingDeals.map((deal) => deal.leadId)
+  );
+  const firstName = user.name.split(" ")[0] ?? "";
 
   return (
     <div className="space-y-6">
@@ -70,7 +83,23 @@ export default async function DashboardPage() {
           <CardDescription>Quantos negócios chegaram a cada etapa do pipeline.</CardDescription>
         </CardHeader>
         <CardContent>
-          <SalesFunnelChart stages={funnel.stages} lostDeals={funnel.lostDeals} />
+          {deals.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 py-10 text-center">
+              <Filter className="size-6 text-muted-foreground" />
+              <p className="text-sm text-muted-foreground">
+                O funil aparece quando houver negócios no pipeline.
+              </p>
+              <Link
+                href="/pipeline"
+                className="flex items-center gap-1 text-sm font-medium text-brand hover:underline"
+              >
+                Criar o primeiro negócio
+                <ArrowRight className="size-4" />
+              </Link>
+            </div>
+          ) : (
+            <SalesFunnelChart stages={funnel.stages} lostDeals={funnel.lostDeals} />
+          )}
         </CardContent>
       </Card>
 
@@ -91,7 +120,7 @@ export default async function DashboardPage() {
           </Link>
         </CardHeader>
         <CardContent>
-          <UpcomingDealsTable deals={upcomingDeals} leads={mockLeads} />
+          <UpcomingDealsTable deals={upcomingDeals} leads={upcomingLeads} />
         </CardContent>
       </Card>
     </div>

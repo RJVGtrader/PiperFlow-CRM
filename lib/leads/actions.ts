@@ -51,6 +51,13 @@ function toRow(values: LeadFormValues): Omit<TablesInsert<"leads">, "workspace_i
   };
 }
 
+/** Leads aparecem na lista/detalhe, nas contagens do dashboard e no uso do plano (Billing). */
+function revalidateLeads() {
+  revalidatePath("/leads", "layout");
+  revalidatePath("/dashboard");
+  revalidatePath("/settings/billing");
+}
+
 function parseValues(values: LeadFormValues) {
   const parsed = leadSchema.safeParse(values);
   return parsed.success ? parsed.data : null;
@@ -70,7 +77,7 @@ export async function createLead(values: LeadFormValues): Promise<ActionResult<{
 
   if (error) return fail(describeDbError(error, "Não foi possível criar o lead. Tente novamente."));
 
-  revalidatePath("/leads", "layout");
+  revalidateLeads();
   return { ok: true, data: { id: lead.id } };
 }
 
@@ -92,7 +99,7 @@ export async function updateLead(leadId: string, values: LeadFormValues): Promis
   // RLS de UPDATE filtra silenciosamente: 0 linhas = lead inexistente ou sem acesso.
   if (rows.length === 0) return fail(NOT_FOUND);
 
-  revalidatePath("/leads", "layout");
+  revalidateLeads();
   return { ok: true, data: undefined };
 }
 
@@ -118,7 +125,7 @@ export async function deleteLead(
   if (error) return fail(describeDbError(error, "Não foi possível excluir. Tente novamente."));
   if (rows.length === 0) return fail(NOT_FOUND);
 
-  revalidatePath("/leads", "layout");
+  revalidateLeads();
   if (options.redirectToList) redirect("/leads");
   return { ok: true, data: undefined };
 }

@@ -71,6 +71,8 @@ export function SalesFunnelChart({ stages, lostDeals }: SalesFunnelChartProps) {
           <Funnel
             dataKey="reached"
             data={data}
+            // A animação padrão deixa o funil em branco por ~3s ao abrir a página.
+            isAnimationActive={false}
             nameKey="label"
             stroke="hsl(var(--card))"
             strokeWidth={2}
@@ -78,6 +80,8 @@ export function SalesFunnelChart({ stages, lostDeals }: SalesFunnelChartProps) {
             <LabelList
               dataKey="reached"
               position="center"
+              // Etapa sem negócios vira só a ponta do funil: um "0" ali ficaria ilegível.
+              formatter={(value: number) => (value > 0 ? value : "")}
               className="pointer-events-none fill-[#0C0C0E] font-mono text-sm font-semibold"
               stroke="none"
             />

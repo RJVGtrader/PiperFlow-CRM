@@ -2,7 +2,7 @@
 -- Seed de desenvolvimento/staging — PipeFlow CRM
 --
 -- NUNCA rodar em produção: cria usuários de teste com senha conhecida.
--- Espelha os dados mock da fase de UI (lib/mock-data.ts):
+-- Espelha os dados mock da fase de UI (antigo lib/mock-data.ts, removido no M12):
 --   * Acme Vendas (Pro): Ana e Bruna (admins), Carlos e Rafael (membros),
 --     14 leads, 20 negócios, 14 atividades e 1 convite pendente.
 --   * Agência Nova (Free, no limite de 2 colaboradores): Ana (admin) e Pedro
